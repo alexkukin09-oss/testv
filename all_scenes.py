@@ -467,6 +467,9 @@ class Scenarios(Scene):
             if btn.is_clicked(event):
                 self.difficulty_choose = self.difficulty_btns.index(btn)
                 break
+        for btn in self.size_btns:
+            if btn.is_clicked(event):
+                btn.activate = not btn.activate # добавить фильтр
             
             
         
@@ -491,16 +494,15 @@ class Scenarios(Scene):
                 if size:
                     scene.blit(size, (157, y + 5))
         map_size = list(Scenarios.size.keys())
+        self.size_btns = []
         for i in range(len(Scenarios.size)):
             x = self.rect_list.x + 65 + i * (self.height_row + 5)
-            size_image = load_img(f'assets/size_{map_size[i]}.png',
-                                      (self.height_row-10,
-                                       self.height_row-10))
-            if size_image is None:
-                size_image = load_img('assets/polzynok_unactivate.png',
-                                          (self.height_row-10,
-                                           self.height_row-10))
-            scene.blit(size_image, (x, self.rect_list.y + 5))
+            btn = GameButton(x, self.rect_list.y + 5,
+                             self.height_row-10, self.height_row-10,
+                             f'assets/size_{map_size[i]}.png',
+                             f'assets/size_{map_size[i]}.png')
+            self.size_btns.append(btn)
+            btn.draw(scene)
         s = pg.Surface((self.difficulty_rect.width,
                                self.difficulty_rect.height),
                               pg.SRCALPHA)
@@ -509,16 +511,12 @@ class Scenarios(Scene):
         self.difficulty_btns = []
         for i in (j := ['eazy', 'normal', 'hard']):
             x = self.difficulty_rect.x + 25 + j.index(i) * (self.height_row + 5)
-#             size_image = load_img(f'assets/difficulty_{i}.png',
-#                                       (self.height_row-10,
-#                                        self.height_row-10))
             btn = GameButton(x, self.difficulty_rect.y + 5,
                              self.height_row-10, self.height_row-10,
                              f'assets/difficulty_{i}.png',
                              f'assets/difficulty_{i}.png')
             self.difficulty_btns.append(btn)
             btn.draw(scene)
-#             scene.blit(size_image, (x, self.difficulty_rect.y + 5))
         difficulty_txt = self.scenarios_font.render(f'{round(self.difficulty[self.difficulty_choose]*100)}%',
                                                     True, (255, 255, 255))
         scene.blit(difficulty_txt, (self.difficulty_rect.x + 25 + 3 * (self.height_row + 5),
@@ -588,6 +586,11 @@ class Scenarios(Scene):
         self.btn_start.update(self.mouse)
         self.btn_alternative.update(self.mouse)
         
+    def _sorted(self):
+        sizes_keys = tuple(Scenarios.size.keys())
+        return sorted(self.data,
+                      key=lambda x: sizes_keys.index(x.get('size', '')))
+        
     def _build_scenarios(self):
         try:
             with open('scenarios.json', 'r', encoding='utf-8') as s:
@@ -595,6 +598,10 @@ class Scenarios(Scene):
         except FileNotFoundError:
             self.data = [{}]
             print('FileNotFoundError')
+        self.data = self._sorted() # сортировка по размеру без условий
+        self._build_surfaces()
+        
+    def _build_surfaces(self):
         self.titles = []
         self.sizes = []
         for i in range(len(self.data)):
@@ -604,13 +611,6 @@ class Scenarios(Scene):
                                            True,
                                             (255, 255, 255)))
             size_image = load_img(f'assets/size_{size}.png',
-                                  (self.height_row-10,
-                                   self.height_row-10))
-            if size_image is None:
-#                     size_image = self.scenarios_font.render(size,
-#                                                True,
-#                                                (255, 255, 255))
-                size_image = load_img('assets/polzynok_unactivate.png',
                                   (self.height_row-10,
                                    self.height_row-10))
             self.sizes.append(size_image)
