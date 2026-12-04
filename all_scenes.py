@@ -407,7 +407,23 @@ class Scenarios(Scene):
         self.victory_scroll = 0
         self.defeat_scroll = 0
         self.difficulty_choose = 1
-#         self.txt_scrolling = 0
+        self.difficulty_btns = []
+        map_size = list(Scenarios.size.keys())
+        self.size_btns = []
+        for i in range(len(Scenarios.size)):
+            x = self.rect_list.x + 65 + i * (self.height_row + 5)
+            btn = GameButton(x, self.rect_list.y + 5,
+                             self.height_row-10, self.height_row-10,
+                             f'assets/size_{map_size[i]}.png',
+                             f'assets/size_{map_size[i]}.png')
+            self.size_btns.append(btn)
+        for i in (j := ['eazy', 'normal', 'hard']):
+            x = self.difficulty_rect.x + 25 + j.index(i) * (self.height_row + 5)
+            btn = GameButton(x, self.difficulty_rect.y + 5,
+                             self.height_row-10, self.height_row-10,
+                             f'assets/difficulty_{i}.png',
+                             f'assets/difficulty_{i}.png')
+            self.difficulty_btns.append(btn)
         self._build_scenarios()
         self._scenarios_info(0)
         
@@ -470,6 +486,7 @@ class Scenarios(Scene):
         for btn in self.size_btns:
             if btn.is_clicked(event):
                 btn.activate = not btn.activate # добавить фильтр
+                self._filter()
             
             
         
@@ -493,29 +510,16 @@ class Scenarios(Scene):
                     scene.blit(title, (207, y + 10))
                 if size:
                     scene.blit(size, (157, y + 5))
-        map_size = list(Scenarios.size.keys())
-        self.size_btns = []
-        for i in range(len(Scenarios.size)):
-            x = self.rect_list.x + 65 + i * (self.height_row + 5)
-            btn = GameButton(x, self.rect_list.y + 5,
-                             self.height_row-10, self.height_row-10,
-                             f'assets/size_{map_size[i]}.png',
-                             f'assets/size_{map_size[i]}.png')
-            self.size_btns.append(btn)
+        for btn in self.size_btns:
             btn.draw(scene)
+            if btn.activate:
+                pg.draw.rect(scene, (0, 255, 0), btn.rect, 4)
         s = pg.Surface((self.difficulty_rect.width,
                                self.difficulty_rect.height),
                               pg.SRCALPHA)
         s.fill((*(255, 0, 103), 127))
         scene.blit(s, self.difficulty_rect)
-        self.difficulty_btns = []
-        for i in (j := ['eazy', 'normal', 'hard']):
-            x = self.difficulty_rect.x + 25 + j.index(i) * (self.height_row + 5)
-            btn = GameButton(x, self.difficulty_rect.y + 5,
-                             self.height_row-10, self.height_row-10,
-                             f'assets/difficulty_{i}.png',
-                             f'assets/difficulty_{i}.png')
-            self.difficulty_btns.append(btn)
+        for btn in self.difficulty_btns:
             btn.draw(scene)
         difficulty_txt = self.scenarios_font.render(f'{round(self.difficulty[self.difficulty_choose]*100)}%',
                                                     True, (255, 255, 255))
@@ -590,6 +594,18 @@ class Scenarios(Scene):
         sizes_keys = tuple(Scenarios.size.keys())
         return sorted(self.data,
                       key=lambda x: sizes_keys.index(x.get('size', '')))
+    
+    def _filter(self):
+        # разобраться с двойной фильтрацией
+        activate_btns = [name for name, btn in zip(Scenarios.size, self.size_btns) if btn.activate]
+        if not activate_btns:
+            self._build_scenarios()
+            return None
+        self.data = [i for i in self.data if i.get('size', '') in activate_btns]
+        self.data = self._sorted()
+        self.scrolling = 0
+        self._build_surfaces()
+        self._scenarios_info(0)
         
     def _build_scenarios(self):
         try:
