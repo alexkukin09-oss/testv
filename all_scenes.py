@@ -383,7 +383,10 @@ class Scenarios(Scene):
         self.defeat_condition = pg.Rect(panel_x, 450, panel_width, 50)
         self.victory_condition = pg.Rect(panel_x, 500, panel_width, 50)
         self.difficulty_rect = pg.Rect(panel_x, 550, panel_width, 50)
+        self.alter_rect = pg.Rect(200, 200, 400, 400)
         self.btn_alternative = GameButton(panel_x, 600, panel_width, 50) # замки
+        self.alter_exit = pg.Rect(self.alter_rect.right-20,
+                                  self.alter_rect.y, 20, 20)
         self.btn_start = GameButton(self.width - 602,
                                     self.height - 120,
                                     200, 100,
@@ -407,6 +410,7 @@ class Scenarios(Scene):
         self.victory_scroll = 0
         self.defeat_scroll = 0
         self.difficulty_choose = 1
+        self.alter_open = False # состояние окна выбора замков
         self.difficulty_btns = []
         map_size = list(Scenarios.size.keys())
         self.size_btns = []
@@ -429,10 +433,16 @@ class Scenarios(Scene):
         
         
     def hendler(self, event):
-        super().hendler(event)
+        super().hendler(event)        
         
         if self.btn_exit.is_clicked(event):
             return 'game'
+        if self.alter_open:
+            # метод, выводящий окно с замками
+            return
+        if self.btn_alternative.is_clicked(event):
+            self.alter_open = True
+            return
         if self.btn_start.is_clicked(event):
             pass
         if (event.type == pg.MOUSEBUTTONDOWN
@@ -454,10 +464,6 @@ class Scenarios(Scene):
             wheel = self.scrolling - event.y
             max_wheel = self.max_count_row - 1 # максимальное кол-во пустых пластин
             max_scrolling = len(self.data) - self.max_count_row + max_wheel
-#             self.scrolling = max(0,
-#                                  max(wheel,
-#                                     min(0,
-#                                     len(self.data) - self.max_count_row)))
             self.scrolling = max(0,
                                  min(wheel, max_scrolling))
         txt_height = self.scenarios_font.get_height()
@@ -487,7 +493,6 @@ class Scenarios(Scene):
             if btn.is_clicked(event):
                 btn.activate = not btn.activate # добавить фильтр
                 self._filter()
-            
             
         
     def draw(self, scene):
@@ -583,6 +588,9 @@ class Scenarios(Scene):
                    (self.victory_condition.x,
                     self.victory_condition.y-self.victory_scroll))
         scene.set_clip(None)
+        if self.alter_open:
+            pg.draw.rect(scene, (0, 0, 255), self.alter_rect)
+            pg.draw.rect(scene, (255, 0, 0), self.alter_exit)
         
         
     def update(self):
@@ -590,19 +598,20 @@ class Scenarios(Scene):
         self.btn_start.update(self.mouse)
         self.btn_alternative.update(self.mouse)
         
-    def _sorted(self):
+    def _sorted(self, data):
         sizes_keys = tuple(Scenarios.size.keys())
-        return sorted(self.data,
+        return sorted(data,
                       key=lambda x: sizes_keys.index(x.get('size', '')))
     
     def _filter(self):
         # разобраться с двойной фильтрацией
         activate_btns = [name for name, btn in zip(Scenarios.size, self.size_btns) if btn.activate]
         if not activate_btns:
+            self.data = self.all_data
             self._build_scenarios()
             return None
-        self.data = [i for i in self.data if i.get('size', '') in activate_btns]
-        self.data = self._sorted()
+        self.data = [i for i in self.all_data if i.get('size', '') in activate_btns]
+        self.data = self._sorted(self.data)
         self.scrolling = 0
         self._build_surfaces()
         self._scenarios_info(0)
@@ -610,11 +619,11 @@ class Scenarios(Scene):
     def _build_scenarios(self):
         try:
             with open('scenarios.json', 'r', encoding='utf-8') as s:
-                self.data = json.load(s)
+                self.all_data = json.load(s)
         except FileNotFoundError:
-            self.data = [{}]
+            self.all_data = [{}]
             print('FileNotFoundError')
-        self.data = self._sorted() # сортировка по размеру без условий
+        self.data = self._sorted(self.all_data) # сортировка по размеру без условий
         self._build_surfaces()
         
     def _build_surfaces(self):
