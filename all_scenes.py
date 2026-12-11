@@ -409,6 +409,7 @@ class Scenarios(Scene):
         self.description_scroll = 0
         self.victory_scroll = 0
         self.defeat_scroll = 0
+        self.real_index = 0
         self.difficulty_choose = 1
         self.alter_open = False # состояние окна выбора замков
         self.difficulty_btns = []
@@ -429,7 +430,7 @@ class Scenarios(Scene):
                              f'assets/difficulty_{i}.png')
             self.difficulty_btns.append(btn)
         self._build_scenarios()
-        self._scenarios_info(0)
+        self._scenarios_info(self.real_index)
         
         
     def hendler(self, event):
@@ -438,7 +439,17 @@ class Scenarios(Scene):
         if self.btn_exit.is_clicked(event):
             return 'game'
         if self.alter_open:
-            # метод, выводящий окно с замками
+            if ((event.type == pg.KEYDOWN
+                and event.key == pg.K_ESCAPE)
+                or (self.alter_exit.collidepoint(event.pos)
+                and event.type == pg.MOUSEBUTTONDOWN
+                and event.button == 1)):
+                self.alter_open = False
+            else:
+                if self.real_index < len(self.data):
+                    self.castle_menu(self.real_index)
+                else:
+                    self.castle_menu(0)
             return
         if self.btn_alternative.is_clicked(event):
             self.alter_open = True
@@ -454,9 +465,9 @@ class Scenarios(Scene):
                 index = y // self.height_row
                 if index >= 1 and index < self.max_count_row:
                     index -= 1
-                    real_index = index + self.scrolling
-                    if real_index < len(self.data):
-                        self._scenarios_info(real_index)
+                    self.real_index = index + self.scrolling
+                    if self.real_index < len(self.data):
+                        self._scenarios_info(self.real_index)
                     else:
                         print('None')
         if (event.type == pg.MOUSEWHEEL
@@ -591,6 +602,9 @@ class Scenarios(Scene):
         if self.alter_open:
             pg.draw.rect(scene, (0, 0, 255), self.alter_rect)
             pg.draw.rect(scene, (255, 0, 0), self.alter_exit)
+            x = self.scenarios_font.render('x',
+                                        True, (255, 255, 255))
+            scene.blit(x, x.get_rect(center = self.alter_exit.center))
         
         
     def update(self):
@@ -708,3 +722,19 @@ class Scenarios(Scene):
         self.victory_condition_surf, self.max_victory_condition_scroll = build(v_condition,
                                             self.victory_condition,
                                             (0, 100, 103))
+    
+    def castle_menu(self, index):
+        castle = self.data[index].get('castles',
+            [{"title":"Necrptozis",
+            "heroes":["Vidomina", "Straker"],
+            "bonus":["gold", "resources", "artifact"]}]
+            )
+        e_castle = self.data[index].get('enemies',
+            [{"title":"Necrptozis",
+            "heroes":["Vidomina", "Straker"],
+            "bonus":["gold", "resources", "artifact"]}]
+            )
+        a_castle = self.data[index].get('allies', [])
+        hero = castle[0].get('heroes', 'Straker')
+        e_hero = castle[0].get('heroes', 'Straker')
+        a_hero = castle[0].get('heroes', '')
