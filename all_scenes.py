@@ -5,6 +5,7 @@ from load_img import *
 from game_button import *
 from scene import *
 import json
+from random import choice
 pg.init()
 
 width = 800
@@ -405,6 +406,7 @@ class Scenarios(Scene):
         self.row_bg = load_img('assets/scenarios.png', (305, self.height_row))
         self.max_count_row = 11 # сценарии которые видны
         self.scenarios_font = pg.font.Font('fonts/Bahnschrift.ttf', 30)
+        self.castles_font = pg.font.Font('fonts/Bahnschrift.ttf', 15)
         self.scrolling = 0
         self.description_scroll = 0
         self.victory_scroll = 0
@@ -727,14 +729,37 @@ class Scenarios(Scene):
         castle = self.data[index].get('castles',
             [{"title":"Necrptozis",
             "heroes":["Vidomina", "Straker"],
-            "bonus":["gold", "resources", "artifact"]}]
-            )
+            "bonus":["gold", "resources", "artifact"]}])
+        
         e_castle = self.data[index].get('enemies',
             [{"title":"Necrptozis",
             "heroes":["Vidomina", "Straker"],
-            "bonus":["gold", "resources", "artifact"]}]
-            )
+            "bonus":["gold", "resources", "artifact"]}])
+        
         a_castle = self.data[index].get('allies', [])
         hero = castle[0].get('heroes', 'Straker')
         e_hero = castle[0].get('heroes', 'Straker')
-        a_hero = castle[0].get('heroes', '')
+        a_hero = castle[0].get('heroes', '') if len(a_castle) > 0 else None
+        self.castle_rect = pg.Rect(self.alter_rect.x, self.alter_rect.y,
+                                   40, 40)
+        def build(txt, rect, bg):
+            if txt:
+                txt_surf = self.castles_font.render(txt,
+                                                True,
+                                                (255,
+                                                255,
+                                                255))
+            else:
+                txt_surf = self.castles_font.render('None',
+                                                True,
+                                                (255,
+                                                255,
+                                                255))
+            surf = pg.Surface((rect.width, rect.height), pg.SRCALPHA)
+            surf.fill((*bg, 0))
+            surf.blit(txt_surf, (rect.width, rect.height))
+            return surf
+        
+        self.castle_surf = build(castle[0].get('title', 'labubu'),
+                                 self.castle_rect,
+                                 (0, 0, 0)) # запихнуть в список
