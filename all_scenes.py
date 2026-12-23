@@ -443,8 +443,8 @@ class Scenarios(Scene):
         if self.alter_open:
             if ((event.type == pg.KEYDOWN
                 and event.key == pg.K_ESCAPE)
-                or (self.alter_exit.collidepoint(event.pos)
-                and event.type == pg.MOUSEBUTTONDOWN
+                or (event.type == pg.MOUSEBUTTONDOWN
+                and self.alter_exit.collidepoint(event.pos)
                 and event.button == 1)):
                 self.alter_open = False
             else:
@@ -759,6 +759,12 @@ class Scenarios(Scene):
             surf.fill((*bg, 0))
             surf.blit(txt_surf, (rect.width, rect.height))
             return surf
+        
+        def place(cells, topy):
+            total_width = len(cells)*60 + (len(cells)-1)*6 + 60
+            palaces = []
+            for i in enumerate(cells):
+                pass
         
         self.castle_surf = build(castle[0].get('title', 'labubu'),
                                  self.castle_rect,
