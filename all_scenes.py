@@ -607,6 +607,11 @@ class Scenarios(Scene):
             x = self.scenarios_font.render('x',
                                         True, (255, 255, 255))
             scene.blit(x, x.get_rect(center = self.alter_exit.center))
+            for i, y in (('castles', 10), ('heroes', 130), ('bonus', 250)):
+                scene.blit(self.scenarios_font.render(i, True,
+                                                      (255, 255, 255)),
+                           (self.alter_rect.x+190,
+                            self.alter_rect.y+y))
         
         
     def update(self):
@@ -740,8 +745,6 @@ class Scenarios(Scene):
         hero = castle[0].get('heroes', 'Straker')
         e_hero = castle[0].get('heroes', 'Straker')
         a_hero = castle[0].get('heroes', '') if len(a_castle) > 0 else None
-        self.castle_rect = pg.Rect(self.alter_rect.x, self.alter_rect.y,
-                                   40, 40)
         def build(txt, rect, bg):
             if txt:
                 txt_surf = self.castles_font.render(txt,
@@ -757,15 +760,33 @@ class Scenarios(Scene):
                                                 255))
             surf = pg.Surface((rect.width, rect.height), pg.SRCALPHA)
             surf.fill((*bg, 0))
-            surf.blit(txt_surf, (rect.width, rect.height))
-            return surf
+#             surf.blit(txt_surf, (rect.width, rect.height))
+            return surf, txt_surf
         
         def place(cells, topy):
             total_width = len(cells)*60 + (len(cells)-1)*6 + 60
             palaces = []
-            for i in enumerate(cells):
-                pass
-        
-        self.castle_surf = build(castle[0].get('title', 'labubu'),
-                                 self.castle_rect,
-                                 (0, 0, 0)) # запихнуть в список
+            for i, j in enumerate(cells):
+                castle_rect = pg.Rect(self.alter_rect.x+36+i*66, topy,
+                                   60, 60)
+                castle_surf, castle_txt = build(j[0],
+                                 castle_rect,
+                                 (0, 0, 0))
+                txt = castle_txt.get_rect(center=(castle_rect.centerx,
+                                                  castle_rect.bottom+5))
+                palaces.append({'rect':castle_rect,
+                                'surf':castle_surf,
+                                'txt':castle_txt,
+                                'txt_rect':txt,
+                                'type':j[1]})
+            return palaces
+                
+        castles_cells = [(castle[i].get('title', 'labubu'), 'castle') for i in range(len(castle))]
+        castles_cells.append(('мне повезёт', 'castle'))
+        heroes_cells = [(hero[i], 'hero') for i in range(len(hero))]
+        heroes_cells.append(('мне повезёт', 'hero'))
+        bonus_cells = [(i, 'bonus') for i in castle[0].get('bonus')]
+        bonus_cells.append(('мне повезёт', 'bonus'))
+        self.castles_cells = place(castles_cells, self.alter_rect.y+50)
+        self.heroes_cells = place(heroes_cells, self.alter_rect.y+170)
+        self.bonus_cells = place(bonus_cells, self.alter_rect.y+300)
